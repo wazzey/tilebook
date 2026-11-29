@@ -1,0 +1,7 @@
+*.xcodeproj/
+build/
+xcuserdata/
+.DS_Store
+Host/Info.plist
+Ext/Info.plist
+NOTES.md
