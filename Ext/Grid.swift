@@ -21,6 +21,7 @@ struct GridWidget: Widget {
         .configurationDisplayName("Grid")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
+        .containerBackgroundRemovable(false)
     }
 }
 
@@ -119,8 +120,11 @@ struct GridView: View {
                 if let image = icon.image {
                     Image(uiImage: image)
                         .resizable()
+                        .widgetAccentedRenderingMode(.fullColor)
+                        .scaledToFit()
+                        .frame(width: 42, height: 42)
                         .frame(width: 60, height: 60)
-                        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .glassEffect(.regular, in: .rect(cornerRadius: 13, style: .continuous))
                 } else {
                     RoundedRectangle(cornerRadius: 13, style: .continuous)
                         .fill(Color.gray.opacity(0.3))
