@@ -1,4 +1,4 @@
-name: build
+name: package
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  package:
     runs-on: macos-latest
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -17,18 +17,7 @@ jobs:
       - name: Tools
         run: brew install xcodegen sevenzip
 
-      - name: Project
-        run: xcodegen generate --quiet
-
-      - name: Build
-        run: |
-          xcodebuild -quiet \
-            -project Host.xcodeproj -scheme Host -configuration Release \
-            -destination "generic/platform=iOS" -archivePath build/Host.xcarchive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            archive
-
-      - name: Package
+      - name: Assets
         env:
           KEY: ${{ secrets.KEY }}
         run: |
@@ -36,15 +25,32 @@ jobs:
             echo "KEY secret missing"
             exit 1
           fi
+          7zz x -p"$KEY" -oImages assets.7z > /dev/null
+
+      - name: Project
+        run: xcodegen generate --quiet
+
+      - name: Build
+        run: |
+          xcodebuild -quiet \
+            -project Tilebook.xcodeproj -scheme Tilebook -configuration Release \
+            -destination "generic/platform=iOS" -archivePath build/Tilebook.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive
+
+      - name: Package
+        env:
+          KEY: ${{ secrets.KEY }}
+        run: |
           mkdir -p build/Payload
-          cp -R build/Host.xcarchive/Products/Applications/Host.app build/Payload/
+          cp -R build/Tilebook.xcarchive/Products/Applications/Tilebook.app build/Payload/
           cd build
-          zip -qry out.ipa Payload
-          7zz a -t7z -mhe=on -p"$KEY" out.7z out.ipa > /dev/null
+          zip -qry tilebook.ipa Payload
+          7zz a -t7z -mhe=on -p"$KEY" tilebook.7z tilebook.ipa > /dev/null
 
       - uses: actions/upload-artifact@v4
         with:
-          name: out
-          path: build/out.7z
+          name: tilebook
+          path: build/tilebook.7z
           retention-days: 1
           if-no-files-found: error

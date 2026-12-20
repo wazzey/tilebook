@@ -1,4 +1,4 @@
-name: Host
+name: Tilebook
 options:
   deploymentTarget:
     iOS: "26.0"
@@ -9,31 +9,31 @@ settings:
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
-  Host:
+  Tilebook:
     type: application
     platform: iOS
-    sources: [Host, Shared]
+    sources: [App, Common]
     scheme: {}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.host
     info:
-      path: Host/Info.plist
+      path: App/Info.plist
       properties:
         CFBundleDisplayName: Host
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
     dependencies:
-      - target: Ext
-  Ext:
+      - target: Board
+  Board:
     type: app-extension
     platform: iOS
-    sources: [Ext, Shared]
+    sources: [Board, Common, {path: Images, type: folder}]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.host.ext
     info:
-      path: Ext/Info.plist
+      path: Board/Info.plist
       properties:
         CFBundleDisplayName: Ext
         NSExtension:

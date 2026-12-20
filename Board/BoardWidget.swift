@@ -4,16 +4,16 @@ import UIKit
 import WidgetKit
 
 @main
-struct ExtBundle: WidgetBundle {
+struct BoardBundle: WidgetBundle {
     var body: some Widget {
-        GridWidget()
+        BoardWidget()
     }
 }
 
-struct GridWidget: Widget {
+struct BoardWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "Grid", intent: GridConfig.self, provider: GridProvider()) { entry in
-            GridView(entry: entry)
+        AppIntentConfiguration(kind: "Grid", intent: BoardConfig.self, provider: BoardProvider()) { entry in
+            BoardView(entry: entry)
                 .containerBackground(for: .widget) {
                     Color.clear
                 }
@@ -25,77 +25,72 @@ struct GridWidget: Widget {
     }
 }
 
-struct GridConfig: WidgetConfigurationIntent {
+struct BoardConfig: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Grid"
 
-    @Parameter(title: "Start", default: 1)
-    var start: Int
+    @Parameter(title: "Tiles")
+    var tiles: [Tile]?
 }
 
-struct OpenIntent: AppIntent {
+struct OpenTileIntent: AppIntent {
     static var title: LocalizedStringResource = "Open"
 
     @Parameter(title: "ID")
-    var bundleID: String
+    var tileID: String
 
     init() {}
 
-    init(bundleID: String) {
-        self.bundleID = bundleID
+    init(tileID: String) {
+        self.tileID = tileID
     }
 
     func perform() async throws -> some IntentResult {
-        Store.openApp(bundleID: bundleID)
+        Library.openTile(id: tileID)
         return .result()
     }
 }
 
-struct GridIcon: Identifiable {
+struct BoardTile: Identifiable {
     let id: String
     let image: UIImage?
 }
 
-struct GridEntry: TimelineEntry {
+struct BoardEntry: TimelineEntry {
     let date: Date
-    let icons: [GridIcon]
+    let tiles: [BoardTile]
 }
 
-struct GridProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> GridEntry {
-        GridEntry(date: .now, icons: [])
+struct BoardProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> BoardEntry {
+        BoardEntry(date: .now, tiles: [])
     }
 
-    func snapshot(for configuration: GridConfig, in context: Context) async -> GridEntry {
+    func snapshot(for configuration: BoardConfig, in context: Context) async -> BoardEntry {
         readEntry(configuration: configuration, family: context.family)
     }
 
-    func timeline(for configuration: GridConfig, in context: Context) async -> Timeline<GridEntry> {
+    func timeline(for configuration: BoardConfig, in context: Context) async -> Timeline<BoardEntry> {
         Timeline(entries: [readEntry(configuration: configuration, family: context.family)], policy: .never)
     }
 
-    func readEntry(configuration: GridConfig, family: WidgetFamily) -> GridEntry {
-        let prefs = Store.readPrefs()
+    func readEntry(configuration: BoardConfig, family: WidgetFamily) -> BoardEntry {
         let count = family == .systemSmall ? 4 : (family == .systemMedium ? 8 : 16)
-        let startIndex = max(configuration.start - 1, 0)
-        var icons: [GridIcon] = []
-        if startIndex < prefs.order.count {
-            let endIndex = min(startIndex + count, prefs.order.count)
-            for bundleID in prefs.order[startIndex..<endIndex] {
-                var image: UIImage?
-                if let iconURL = Store.readIconURL(theme: prefs.theme, bundleID: bundleID),
-                   let fullImage = UIImage(contentsOfFile: iconURL.path) {
-                    image = fullImage.preparingThumbnail(of: CGSize(width: 120, height: 120))
-                }
-                icons.append(GridIcon(id: bundleID, image: image))
+        var tiles: [BoardTile] = []
+        for tile in (configuration.tiles ?? []).prefix(count) {
+            var image: UIImage?
+            if let imageURL = Library.readImageURL(id: tile.id),
+               let fullImage = UIImage(contentsOfFile: imageURL.path) {
+                image = fullImage.preparingThumbnail(of: CGSize(width: 120, height: 120))
             }
+            tiles.append(BoardTile(id: tile.id, image: image))
         }
-        return GridEntry(date: .now, icons: icons)
+        return BoardEntry(date: .now, tiles: tiles)
     }
 }
 
-struct GridView: View {
+struct BoardView: View {
     @Environment(\.widgetFamily) var family
-    let entry: GridEntry
+    let entry: BoardEntry
 
     var body: some View {
         let columnCount = family == .systemSmall ? 2 : 4
@@ -114,10 +109,10 @@ struct GridView: View {
 
     @ViewBuilder
     func cell(index: Int) -> some View {
-        if index < entry.icons.count {
-            let icon = entry.icons[index]
-            Button(intent: OpenIntent(bundleID: icon.id)) {
-                if let image = icon.image {
+        if index < entry.tiles.count {
+            let tile = entry.tiles[index]
+            Button(intent: OpenTileIntent(tileID: tile.id)) {
+                if let image = tile.image {
                     Image(uiImage: image)
                         .resizable()
                         .widgetAccentedRenderingMode(.fullColor)
